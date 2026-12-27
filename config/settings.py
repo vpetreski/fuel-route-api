@@ -135,6 +135,9 @@ REST_FRAMEWORK = {
     # Uncached trips call free public services: limit how fast one client can trigger them.
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {"anon": env("API_RATE_LIMIT", "60/minute")},
+    # Clients are told apart by address. X-Forwarded-For is whatever the client wrote unless a proxy sets it, so it
+    # is read only when TRUSTED_PROXIES says how many proxies are in front.
+    "NUM_PROXIES": int(env("TRUSTED_PROXIES", "0")),
 }
 
 LOGGING = {

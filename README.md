@@ -128,7 +128,7 @@ Every error the API reports has the same shape: `{"error": {"code": "...", "mess
 | 422 | `no_route` | no drivable route between the two points |
 | 422 | `no_fuel_stop_in_range` | a stretch of the route has no station within range (`gap_start_mile`, `gap_end_mile`) |
 | 422 | `start_fuel_too_low` | the fuel at the start reaches no station (`reach_miles`, `first_station_mile`) |
-| 429 | `throttled` | more than 60 requests a minute from one client (`API_RATE_LIMIT`) |
+| 429 | `throttled` | more than 60 requests a minute from one client (`API_RATE_LIMIT`; behind a reverse proxy, set `TRUSTED_PROXIES`) |
 | 503 | `upstream_unavailable` | the routing or geocoding service can't be reached |
 
 ## How it works
@@ -253,7 +253,7 @@ tests/        pytest suite (no network: HTTP is mocked; `pytest -m live` hits th
 ## Tests
 
 ```bash
-pytest              # 109 tests, ~3 s, no network
+pytest              # 111 tests, ~3 s, no network
 pytest --cov        # coverage ~96%
 pytest -m live      # one real coast-to-coast request
 ruff check . && ruff format --check .

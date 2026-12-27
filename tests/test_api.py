@@ -143,6 +143,27 @@ def test_clients_are_rate_limited(client, corridor_stops, osrm, monkeypatch):
     assert client.get(URL, TRIP).json()["error"]["code"] == "throttled"
 
 
+def forwarded_requests(client, monkeypatch, *addresses):
+    """Status codes of one request per X-Forwarded-For value, with a limit of two a minute."""
+    from rest_framework.throttling import SimpleRateThrottle
+
+    monkeypatch.setattr(SimpleRateThrottle, "THROTTLE_RATES", {"anon": "2/minute"})
+    return [client.get("/", headers={"X-Forwarded-For": address}).status_code for address in addresses]
+
+
+def test_forged_addresses_do_not_escape_the_rate_limit(client, monkeypatch):
+    assert forwarded_requests(client, monkeypatch, "203.0.113.1", "203.0.113.2", "203.0.113.3") == [200, 200, 429]
+
+
+def test_behind_a_proxy_each_client_has_its_own_limit(client, monkeypatch):
+    from rest_framework.settings import api_settings
+
+    monkeypatch.setattr(api_settings, "NUM_PROXIES", 1)
+    # The proxy appends the address it saw; whatever comes before it is the client's own claim.
+    same_client = ["198.51.100.1, 203.0.113.1", "198.51.100.2, 203.0.113.1", "198.51.100.3, 203.0.113.1"]
+    assert forwarded_requests(client, monkeypatch, *same_client, "203.0.113.2") == [200, 200, 429, 200]
+
+
 def test_location_outside_the_usa(client):
     response = client.get(URL, {"start": "43.6532,-79.3832", "finish": "Chicago, IL"})
     assert response.status_code == 422
