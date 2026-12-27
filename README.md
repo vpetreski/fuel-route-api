@@ -173,7 +173,7 @@ Honolulu are accepted.
 ### 4. One routing call
 
 The route comes from the public OSRM server: one request returns the full geometry, distance and duration.
-If OSRM fails (no answer, an HTTP error or a rate limit) the request falls back to Valhalla, also keyless;
+If OSRM fails (no answer, an HTTP error, a rate limit or a malformed route) the request falls back to Valhalla, also keyless;
 only then are two calls made.
 Routes are cached for a week by rounded coordinates, so repeated trips, map pages and
 different vehicle settings for the same trip cost no call. Every response reports exactly how many external
@@ -253,7 +253,7 @@ tests/        pytest suite (no network: HTTP is mocked; `pytest -m live` hits th
 ## Tests
 
 ```bash
-pytest              # 111 tests, ~3 s, no network
+pytest              # 119 tests, ~3 s, no network
 pytest --cov        # coverage ~96%
 pytest -m live      # one real coast-to-coast request
 ruff check . && ruff format --check .

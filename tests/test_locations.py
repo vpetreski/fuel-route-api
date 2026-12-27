@@ -86,3 +86,10 @@ def test_geocoder_down(http):
     http.get(NOMINATIM_SEARCH, body=requests.Timeout("slow"))
     with pytest.raises(UpstreamUnavailable):
         resolve("Somewhere unusual")
+
+
+@pytest.mark.parametrize("answer", [{"error": "try later"}, None, [{"lat": "41.0", "lon": "-90.0"}], ["busy"]])
+def test_malformed_geocoder_answer(http, answer):
+    http.get(NOMINATIM_SEARCH, json=answer)
+    with pytest.raises(UpstreamUnavailable):
+        resolve("Somewhere unusual")

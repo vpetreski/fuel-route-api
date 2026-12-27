@@ -86,15 +86,9 @@ def geocode(text: str, query: str) -> tuple[Location, int]:
                 params={"q": text, "format": "jsonv2", "limit": 1, "addressdetails": 1},
             )
             response.raise_for_status()
-            results = response.json()
-        except (requests.RequestException, ValueError) as exc:
+            hit = _best_match(response.json())
+        except (requests.RequestException, AttributeError, KeyError, TypeError, ValueError) as exc:
             raise UpstreamUnavailable("The geocoding service is unavailable, please retry shortly.") from exc
-        if results:
-            best = results[0]
-            country = best.get("address", {}).get("country_code", "")
-            hit = (best["display_name"], float(best["lat"]), float(best["lon"]), country)
-        else:
-            hit = ()
         cache.set(key, hit, settings.GEOCODE_CACHE_SECONDS)
     if not hit:
         raise LocationNotFound(
@@ -104,3 +98,14 @@ def geocode(text: str, query: str) -> tuple[Location, int]:
     if country != "us":
         raise LocationOutsideUSA(f"'{query}' resolves to {label}, which is outside the USA.", query=query)
     return Location(query, label, lat, lon, "geocoder"), calls
+
+
+def _best_match(results) -> tuple:
+    """Label, latitude, longitude and country code of the first result; empty when nothing was found."""
+    if not isinstance(results, list):
+        raise ValueError("the geocoder's answer is not a list")
+    if not results:
+        return ()
+    best = results[0]
+    country = best.get("address", {}).get("country_code", "")
+    return best["display_name"], float(best["lat"]), float(best["lon"]), country
