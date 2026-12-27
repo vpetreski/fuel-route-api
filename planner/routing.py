@@ -1,7 +1,7 @@
 """Driving routes from public OpenStreetMap routing engines, with caching.
 
 One route request per trip: the response carries the full geometry, which is all the planner
-needs. OSRM is tried first; Valhalla only when OSRM fails (no answer, an error or a rate limit).
+needs. OSRM is tried first; Valhalla only when OSRM fails (no answer, an error, a rate limit or a malformed route).
 """
 
 import hashlib
@@ -129,6 +129,10 @@ def get_route(start, finish) -> RouteResult:
             route = provider.route(start, finish)
         except ProviderError as exc:
             logger.warning("routing provider failed: %s", exc)  # details stay in the log
+            continue
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            # An answer without a usable route is no answer: ask the next provider.
+            logger.warning("routing provider failed: %s: malformed answer (%r)", name, exc)
             continue
         cache.set(key, route, settings.ROUTE_CACHE_SECONDS)
         return RouteResult(route, cached=False, calls=calls)
