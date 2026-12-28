@@ -273,3 +273,8 @@ CI runs the same on every push (`.github/workflows/ci.yml`).
 The public routing servers allow about one request per second and ask for an identifying User-Agent. The client
 spaces its requests per host (in each worker process) and sends one (`OUTBOUND_USER_AGENT`), and the API limits
 each client to 60 requests a minute. For production you'd self-host OSRM or use a paid plan.
+
+## License
+
+The code is under the [MIT License](LICENSE). The files in `data/` are not: they keep the terms of their sources, listed
+under [Data and services](#data-and-services).
